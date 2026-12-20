@@ -3,13 +3,19 @@ module ApplicationHelper
       image = MiniMagick::Image.open(image_path)
 
       # Get image histogram
-      result = image.run_command('convert', image_path, '-format', '%c', '-colors', quantity, '-depth', 8, 'histogram:info:')
-      
+      result = MiniMagick.convert do |convert|
+        convert << image.path
+        convert.format("%c")
+        convert.colors(quantity)
+        convert.depth(8)
+        convert << "histogram:info:"
+      end
+
       # Extract colors and frequencies from result
       frequencies = result.scan(/([0-9]+)\:/).flatten.map { |m| m.to_f }
       hex_values = result.scan(/(\#[0-9ABCDEF]{6,8})/).flatten
       total_frequencies = frequencies.reduce(:+).to_f
-  
+
       # Create frequency/color pairs [frequency, hex],
       # sort by frequency,
       # ignore fully transparent colours
